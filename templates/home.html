@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Smart Groundwater Monitoring{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="gradient-header mb-4">
+            <h1 class="text-white mb-2">Welcome to Smart Groundwater Monitoring</h1>
+            <p class="text-white-50">ML-Powered Dashboard for Peatlands Monitoring</p>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card premium-card h-100">
+            <div class="card-body text-center">
+                <div class="icon-box bg-primary-gradient mb-3">
+                    <i class="bi bi-upload text-white" style="font-size: 2rem;"></i>
+                </div>
+                <h5 class="card-title">Upload Dataset</h5>
+                <p class="card-text text-muted">Upload your CSV dataset with groundwater monitoring data</p>
+                <a href="{{ url_for('upload') }}" class="btn btn-primary btn-lg w-100">Upload CSV</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card premium-card h-100">
+            <div class="card-body text-center">
+                <div class="icon-box bg-success-gradient mb-3">
+                    <i class="bi bi-gear text-white" style="font-size: 2rem;"></i>
+                </div>
+                <h5 class="card-title">Train Models</h5>
+                <p class="card-text text-muted">Train Random Forest and LSTM models on your data</p>
+                <a href="{{ url_for('train') }}" class="btn btn-success btn-lg w-100">Train Models</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card premium-card h-100">
+            <div class="card-body text-center">
+                <div class="icon-box bg-info-gradient mb-3">
+                    <i class="bi bi-graph-up text-white" style="font-size: 2rem;"></i>
+                </div>
+                <h5 class="card-title">Evaluate Models</h5>
+                <p class="card-text text-muted">Compare model performance and select the best one</p>
+                <a href="{{ url_for('evaluate') }}" class="btn btn-info btn-lg w-100">Evaluate</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card premium-card h-100">
+            <div class="card-body text-center">
+                <div class="icon-box bg-warning-gradient mb-3">
+                    <i class="bi bi-speedometer2 text-white" style="font-size: 2rem;"></i>
+                </div>
+                <h5 class="card-title">Dashboard</h5>
+                <p class="card-text text-muted">View interactive charts, KPIs, and risk analysis</p>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-warning btn-lg w-100">View Dashboard</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card premium-card h-100">
+            <div class="card-body text-center">
+                <div class="icon-box bg-danger-gradient mb-3">
+                    <i class="bi bi-file-pdf text-white" style="font-size: 2rem;"></i>
+                </div>
+                <h5 class="card-title">Download Report</h5>
+                <p class="card-text text-muted">Generate and download comprehensive PDF report</p>
+                <a href="{{ url_for('report') }}" class="btn btn-danger btn-lg w-100">Download PDF</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card premium-card">
+            <div class="card-body">
+                <h5 class="card-title">📋 Workflow</h5>
+                <ol class="mb-0">
+                    <li><strong>Upload Dataset:</strong> Upload your CSV file with groundwater monitoring data</li>
+                    <li><strong>Train Models:</strong> Train both Random Forest and LSTM models</li>
+                    <li><strong>Evaluate Models:</strong> Compare metrics and select the best model</li>
+                    <li><strong>Dashboard:</strong> View predictions, charts, and risk analysis</li>
+                    <li><strong>Download Report:</strong> Generate professional PDF report</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

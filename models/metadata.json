@@ -1,0 +1,54 @@
+{
+    "latest_dataset": "dataset/uploads\\sample_groundwater_dataset.csv",
+    "dataset_info": {
+        "filename": "sample_groundwater_dataset.csv",
+        "rows": 30,
+        "cols": 6,
+        "columns": [
+            "date",
+            "groundwater_level",
+            "rainfall",
+            "soil_moisture",
+            "temperature",
+            "humidity"
+        ],
+        "missing_values": 0
+    },
+    "best_model": "rf",
+    "training_date": "2026-01-17 12:05:58",
+    "risk_distribution": {
+        "safe": 8,
+        "moderate": 15,
+        "critical": 7,
+        "safe_pct": 26.666666666666668,
+        "moderate_pct": 50.0,
+        "critical_pct": 23.333333333333332
+    },
+    "latest_prediction": 63.18,
+    "risk_explanations": {
+        "current_status": {
+            "risk_label": "Safe",
+            "meaning": "Groundwater level is normal and stable",
+            "reason_text": "Groundwater level (63.18) is above safe threshold. Conditions are favorable: rainfall is good, temperature is moderate, humidity levels are favorable.",
+            "suggestions": "Continue monitoring. Maintain current water management practices."
+        },
+        "safe": {
+            "risk_label": "Safe",
+            "meaning": "Groundwater level is normal and stable",
+            "reason_text": "Groundwater level (63.42) is above safe threshold. Conditions are favorable: rainfall is good, temperature is moderate, humidity levels are favorable.",
+            "suggestions": "Continue monitoring. Maintain current water management practices."
+        },
+        "moderate": {
+            "risk_label": "Moderate",
+            "meaning": "Warning zone - groundwater level is decreasing",
+            "reason_text": "Groundwater level (48.94) is in moderate range. Warning indicators: groundwater level is below optimal range, rainfall is moderate, soil moisture is decreasing.",
+            "suggestions": "Monitor regularly. Prepare mitigation measures. Consider water conservation strategies."
+        },
+        "critical": {
+            "risk_label": "Critical",
+            "meaning": "High drought/fire risk - immediate action required",
+            "reason_text": "Groundwater level (34.79) is critically low. Critical factors: groundwater level is very low, rainfall is insufficient, soil moisture is critically low.",
+            "suggestions": "Increase water retention measures. Implement irrigation planning. Activate fire prevention protocols. Immediate action required."
+        }
+    }
+}

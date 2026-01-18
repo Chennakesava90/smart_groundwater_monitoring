@@ -1,0 +1,466 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Smart Groundwater Monitoring{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="gradient-header mb-4">
+            <h1 class="text-white mb-2">Dashboard</h1>
+            <p class="text-white-50">Interactive monitoring dashboard with predictions and risk analysis</p>
+        </div>
+    </div>
+</div>
+
+{% if error %}
+<div class="row">
+    <div class="col-12">
+        <div class="alert alert-danger">
+            <i class="bi bi-exclamation-triangle"></i> {{ error }}
+        </div>
+    </div>
+</div>
+{% elif dashboard_data %}
+<!-- Model Selection -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card premium-card">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-4">
+                        <label for="modelSelect" class="form-label"><strong>Select Model:</strong></label>
+                        <select class="form-select form-select-lg" id="modelSelect" onchange="loadDashboard()">
+                            <option value="best" {% if selected_model == 'best' %}selected{% endif %}>Auto Select Best</option>
+                            <option value="rf" {% if selected_model == 'rf' %}selected{% endif %}>Random Forest</option>
+                            <option value="lstm" {% if selected_model == 'lstm' %}selected{% endif %}>LSTM</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="safeThreshold" class="form-label"><strong>Safe Threshold:</strong></label>
+                        <input type="number" class="form-control" id="safeThreshold" value="{{ dashboard_data.thresholds.safe }}" onchange="updateThresholds()">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="moderateThreshold" class="form-label"><strong>Moderate:</strong></label>
+                        <input type="number" class="form-control" id="moderateThreshold" value="{{ dashboard_data.thresholds.moderate }}" onchange="updateThresholds()">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="criticalThreshold" class="form-label"><strong>Critical:</strong></label>
+                        <input type="number" class="form-control" id="criticalThreshold" value="{{ dashboard_data.thresholds.critical }}" onchange="updateThresholds()">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card premium-card bg-primary text-white">
+            <div class="card-body text-center">
+                <h3>{{ "%.2f"|format(dashboard_data.kpis.avg_groundwater) }}</h3>
+                <p class="mb-0">Avg Groundwater Level</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card premium-card bg-success text-white">
+            <div class="card-body text-center">
+                <h3>{{ "%.2f"|format(dashboard_data.kpis.min_groundwater) }}</h3>
+                <p class="mb-0">Min Groundwater Level</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card premium-card bg-info text-white">
+            <div class="card-body text-center">
+                <h3>{{ "%.2f"|format(dashboard_data.kpis.max_groundwater) }}</h3>
+                <p class="mb-0">Max Groundwater Level</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card premium-card bg-danger text-white">
+            <div class="card-body text-center">
+                <h3>{{ "%.2f"|format(dashboard_data.kpis.critical_risk_pct) }}%</h3>
+                <p class="mb-0">Critical Risk %</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Risk Alerts -->
+{% if dashboard_data.kpis.critical_risk_pct > 10 %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="alert alert-danger">
+            <h5><i class="bi bi-exclamation-triangle-fill"></i> High Drought/Fire Risk Detected!</h5>
+            <p class="mb-0">Critical risk percentage is {{ "%.2f"|format(dashboard_data.kpis.critical_risk_pct) }}%. Immediate action recommended.</p>
+        </div>
+    </div>
+</div>
+{% elif dashboard_data.kpis.critical_risk_pct > 5 %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="alert alert-warning">
+            <h5><i class="bi bi-exclamation-triangle"></i> Moderate Risk Warning</h5>
+            <p class="mb-0">Moderate risk detected. Monitor groundwater levels closely.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Charts Row 1 -->
+<div class="row g-4 mb-4">
+    <div class="col-md-12">
+        <div class="card premium-card">
+            <div class="card-header">
+                <h5 class="mb-0">Actual vs Predicted Groundwater Level</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="actualPredictedChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card premium-card">
+            <div class="card-header">
+                <h5 class="mb-0">Rainfall vs Groundwater</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="rainfallChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card premium-card">
+            <div class="card-header">
+                <h5 class="mb-0">Soil Moisture Trend</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="soilMoistureChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Risk Distribution -->
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card premium-card">
+            <div class="card-header">
+                <h5 class="mb-0">Risk Distribution</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="riskPieChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card premium-card">
+            <div class="card-header">
+                <h5 class="mb-0">Risk Summary</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-bordered">
+                    <tr>
+                        <th>Safe</th>
+                        <td><span class="badge bg-success">{{ dashboard_data.risk_distribution.safe }}</span></td>
+                    </tr>
+                    <tr>
+                        <th>Moderate</th>
+                        <td><span class="badge bg-warning">{{ dashboard_data.risk_distribution.moderate }}</span></td>
+                    </tr>
+                    <tr>
+                        <th>Critical</th>
+                        <td><span class="badge bg-danger">{{ dashboard_data.risk_distribution.critical }}</span></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Current Status Alert -->
+{% if dashboard_data.risk_explanations.current_status %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card premium-card {% if dashboard_data.risk_explanations.current_status.risk_label == 'Critical' %}border-danger{% elif dashboard_data.risk_explanations.current_status.risk_label == 'Moderate' %}border-warning{% else %}border-success{% endif %}" style="border-width: 3px;">
+            <div class="card-header {% if dashboard_data.risk_explanations.current_status.risk_label == 'Critical' %}bg-danger text-white{% elif dashboard_data.risk_explanations.current_status.risk_label == 'Moderate' %}bg-warning{% else %}bg-success text-white{% endif %}">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> Current Status: {{ dashboard_data.risk_explanations.current_status.risk_label }}</h5>
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>Meaning:</strong> {{ dashboard_data.risk_explanations.current_status.meaning }}</p>
+                <p class="mb-2"><strong>Main Reasons Detected:</strong> {{ dashboard_data.risk_explanations.current_status.reason_text }}</p>
+                <p class="mb-0"><strong>Recommended Action:</strong> <span class="text-primary">{{ dashboard_data.risk_explanations.current_status.suggestions }}</span></p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Risk Explanation Panel -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="gradient-header mb-3">
+            <h3 class="text-white mb-0"><i class="bi bi-shield-check"></i> Risk Explanation Panel</h3>
+            <p class="text-white-50 mb-0">Detailed explanations for each risk level</p>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Safe Card -->
+    <div class="col-md-4">
+        <div class="card premium-card h-100 border-success" style="border-width: 2px;">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-check-circle"></i> SAFE</h5>
+            </div>
+            <div class="card-body">
+                {% if dashboard_data.risk_explanations.safe %}
+                <p class="mb-2"><strong>Meaning:</strong> {{ dashboard_data.risk_explanations.safe.meaning }}</p>
+                <p class="mb-2"><strong>Reason:</strong> {{ dashboard_data.risk_explanations.safe.reason_text }}</p>
+                <p class="mb-0"><strong>Action:</strong> <span class="text-success">{{ dashboard_data.risk_explanations.safe.suggestions }}</span></p>
+                {% else %}
+                <p class="text-muted mb-0">No safe predictions in current dataset.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Moderate Card -->
+    <div class="col-md-4">
+        <div class="card premium-card h-100 border-warning" style="border-width: 2px;">
+            <div class="card-header bg-warning">
+                <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> MODERATE</h5>
+            </div>
+            <div class="card-body">
+                {% if dashboard_data.risk_explanations.moderate %}
+                <p class="mb-2"><strong>Meaning:</strong> {{ dashboard_data.risk_explanations.moderate.meaning }}</p>
+                <p class="mb-2"><strong>Reason:</strong> {{ dashboard_data.risk_explanations.moderate.reason_text }}</p>
+                <p class="mb-0"><strong>Action:</strong> <span class="text-warning">{{ dashboard_data.risk_explanations.moderate.suggestions }}</span></p>
+                {% else %}
+                <p class="text-muted mb-0">No moderate predictions in current dataset.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Critical Card -->
+    <div class="col-md-4">
+        <div class="card premium-card h-100 border-danger" style="border-width: 2px;">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i class="bi bi-exclamation-triangle-fill"></i> CRITICAL</h5>
+            </div>
+            <div class="card-body">
+                {% if dashboard_data.risk_explanations.critical %}
+                <p class="mb-2"><strong>Meaning:</strong> {{ dashboard_data.risk_explanations.critical.meaning }}</p>
+                <p class="mb-2"><strong>Reason:</strong> {{ dashboard_data.risk_explanations.critical.reason_text }}</p>
+                <p class="mb-0"><strong>Action:</strong> <span class="text-danger"><strong>{{ dashboard_data.risk_explanations.critical.suggestions }}</strong></span></p>
+                {% else %}
+                <p class="text-muted mb-0">No critical predictions in current dataset.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart Data (Hidden) -->
+<script type="application/json" id="chartData">{{ dashboard_data|tojson }}</script>
+
+{% else %}
+<div class="row">
+    <div class="col-12">
+        <div class="card premium-card">
+            <div class="card-body text-center">
+                <h5>No Dashboard Data Available</h5>
+                <p class="text-muted">Please train and evaluate models first.</p>
+                <a href="{{ url_for('train') }}" class="btn btn-primary">Train Models</a>
+                <a href="{{ url_for('evaluate') }}" class="btn btn-success">Evaluate Models</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if dashboard_data %}
+<script>
+const chartData = JSON.parse(document.getElementById('chartData').textContent);
+
+function loadDashboard() {
+    const model = document.getElementById('modelSelect').value;
+    window.location.href = `/dashboard?model=${model}`;
+}
+
+function updateThresholds() {
+    const safe = document.getElementById('safeThreshold').value;
+    const moderate = document.getElementById('moderateThreshold').value;
+    const critical = document.getElementById('criticalThreshold').value;
+    const model = document.getElementById('modelSelect').value;
+    window.location.href = `/dashboard?model=${model}&safe=${safe}&moderate=${moderate}&critical=${critical}`;
+}
+
+// Actual vs Predicted Chart
+const actualPredictedCtx = document.getElementById('actualPredictedChart');
+if (actualPredictedCtx) {
+    new Chart(actualPredictedCtx, {
+        type: 'line',
+        data: {
+            labels: chartData.chart_labels,
+            datasets: [{
+                label: 'Actual',
+                data: chartData.actual_values,
+                borderColor: 'rgb(13, 110, 253)',
+                backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                tension: 0.4
+            }, {
+                label: 'Predicted',
+                data: chartData.predicted_values,
+                borderColor: 'rgb(25, 135, 84)',
+                backgroundColor: 'rgba(25, 135, 84, 0.1)',
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                title: {
+                    display: true,
+                    text: 'Groundwater Level: Actual vs Predicted'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: false
+                }
+            }
+        }
+    });
+}
+
+// Rainfall vs Groundwater Chart
+const rainfallCtx = document.getElementById('rainfallChart');
+if (rainfallCtx) {
+    new Chart(rainfallCtx, {
+        type: 'bar',
+        data: {
+            labels: chartData.chart_labels,
+            datasets: [{
+                label: 'Rainfall',
+                data: chartData.rainfall_values,
+                type: 'bar',
+                backgroundColor: 'rgba(13, 110, 253, 0.6)',
+                yAxisID: 'y'
+            }, {
+                label: 'Groundwater',
+                data: chartData.actual_values,
+                type: 'line',
+                borderColor: 'rgb(25, 135, 84)',
+                backgroundColor: 'rgba(25, 135, 84, 0.1)',
+                yAxisID: 'y1',
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            scales: {
+                y: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    grid: {
+                        drawOnChartArea: false,
+                    },
+                },
+            }
+        }
+    });
+}
+
+// Soil Moisture Trend Chart
+const soilMoistureCtx = document.getElementById('soilMoistureChart');
+if (soilMoistureCtx) {
+    new Chart(soilMoistureCtx, {
+        type: 'line',
+        data: {
+            labels: chartData.chart_labels,
+            datasets: [{
+                label: 'Soil Moisture',
+                data: chartData.soil_moisture_values,
+                borderColor: 'rgb(255, 193, 7)',
+                backgroundColor: 'rgba(255, 193, 7, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                title: {
+                    display: true,
+                    text: 'Soil Moisture Trend Over Time'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: false
+                }
+            }
+        }
+    });
+}
+
+// Risk Distribution Pie Chart
+const riskPieCtx = document.getElementById('riskPieChart');
+if (riskPieCtx) {
+    new Chart(riskPieCtx, {
+        type: 'pie',
+        data: {
+            labels: ['Safe', 'Moderate', 'Critical'],
+            datasets: [{
+                data: [
+                    chartData.risk_distribution.safe,
+                    chartData.risk_distribution.moderate,
+                    chartData.risk_distribution.critical
+                ],
+                backgroundColor: [
+                    'rgb(25, 135, 84)',
+                    'rgb(255, 193, 7)',
+                    'rgb(220, 53, 69)'
+                ],
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                },
+                title: {
+                    display: true,
+                    text: 'Risk Distribution'
+                }
+            }
+        }
+    });
+}
+</script>
+{% endif %}
+{% endblock %}

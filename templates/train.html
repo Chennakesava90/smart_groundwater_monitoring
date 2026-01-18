@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Train Models - Smart Groundwater Monitoring{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="gradient-header mb-4">
+            <h1 class="text-white mb-2">Train Models</h1>
+            <p class="text-white-50">Train Random Forest and LSTM models on your dataset</p>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card premium-card">
+            <div class="card-body">
+                {% if training_status %}
+                    {% if training_status.status == 'success' %}
+                    <div class="alert alert-success">
+                        <h5><i class="bi bi-check-circle"></i> Training Completed Successfully!</h5>
+                        <p class="mb-0">Both models have been trained and saved.</p>
+                    </div>
+                    
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <div class="card bg-primary text-white">
+                                <div class="card-body">
+                                    <h5>Random Forest</h5>
+                                    <p class="mb-0">Model saved: <code>rf_model.pkl</code></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-success text-white">
+                                <div class="card-body">
+                                    <h5>LSTM</h5>
+                                    <p class="mb-0">Model saved: <code>lstm_model.h5</code></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>Next Step:</strong> Go to <a href="{{ url_for('evaluate') }}" class="alert-link">Evaluate Models</a> to compare performance.
+                    </div>
+                    {% else %}
+                    <div class="alert alert-danger">
+                        <h5><i class="bi bi-exclamation-triangle"></i> Training Failed</h5>
+                        <p class="mb-0">{{ training_status.message }}</p>
+                    </div>
+                    {% endif %}
+                {% else %}
+                <form method="post" id="trainForm">
+                    <div class="alert alert-info">
+                        <h5><i class="bi bi-info-circle"></i> Training Information</h5>
+                        <ul class="mb-0">
+                            <li>Random Forest Regressor will be trained using: rainfall, soil_moisture, temperature, humidity</li>
+                            <li>LSTM model will be trained as a time-series model</li>
+                            <li>Models will be saved in the <code>/models/</code> directory</li>
+                            <li>Training may take a few minutes depending on dataset size</li>
+                        </ul>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-success btn-lg w-100" id="trainBtn">
+                        <i class="bi bi-gear"></i> Train Both Models
+                    </button>
+                </form>
+
+                <div id="trainingProgress" style="display: none;" class="mt-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5>Training in Progress...</h5>
+                            <div class="progress" style="height: 30px;">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 100%">
+                                    Please wait, training models...
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('trainForm')?.addEventListener('submit', function() {
+    document.getElementById('trainingProgress').style.display = 'block';
+    document.getElementById('trainBtn').disabled = true;
+});
+</script>
+{% endblock %}

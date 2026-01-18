@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Dataset - Smart Groundwater Monitoring{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="gradient-header mb-4">
+            <h1 class="text-white mb-2">Upload Dataset</h1>
+            <p class="text-white-50">Upload your CSV file with groundwater monitoring data</p>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card premium-card">
+            <div class="card-body">
+                <h5 class="card-title mb-4">📤 Upload CSV File</h5>
+                
+                <form method="post" enctype="multipart/form-data" class="mb-4">
+                    <div class="mb-3">
+                        <label for="file" class="form-label">Select CSV File</label>
+                        <input class="form-control form-control-lg" type="file" name="file" id="file" accept=".csv" required>
+                        <small class="form-text text-muted">Supported columns: date, groundwater_level, rainfall, soil_moisture, temperature, humidity</small>
+                    </div>
+                    <button class="btn btn-primary btn-lg" type="submit">
+                        <i class="bi bi-upload"></i> Upload Dataset
+                    </button>
+                </form>
+
+                {% if error %}
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle"></i> {{ error }}
+                </div>
+                {% endif %}
+
+                {% if info %}
+                <div class="alert alert-success">
+                    <i class="bi bi-check-circle"></i> Dataset uploaded successfully!
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body text-center">
+                                <h3>{{ info.rows }}</h3>
+                                <p class="mb-0">Total Rows</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-success text-white">
+                            <div class="card-body text-center">
+                                <h3>{{ info.cols }}</h3>
+                                <p class="mb-0">Total Columns</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-info text-white">
+                            <div class="card-body text-center">
+                                <h3>{{ info.columns|length }}</h3>
+                                <p class="mb-0">Features</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h6 class="mb-0">Column Names</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for col in info.columns %}
+                            <span class="badge bg-secondary">{{ col }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                {% if missing %}
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h6 class="mb-0">Missing Values Count</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Column</th>
+                                        <th>Missing Values</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for col, val in missing.items() %}
+                                    <tr>
+                                        <td><strong>{{ col }}</strong></td>
+                                        <td>
+                                            {% if val > 0 %}
+                                            <span class="badge bg-warning">{{ val }}</span>
+                                            {% else %}
+                                            <span class="badge bg-success">0</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if table %}
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">Dataset Preview (First 20 Rows)</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            {{ table|safe }}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}Evaluate Models - Smart Groundwater Monitoring{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="gradient-header mb-4">
+            <h1 class="text-white mb-2">Evaluate Models</h1>
+            <p class="text-white-50">Compare Random Forest and LSTM model performance</p>
+        </div>
+    </div>
+</div>
+
+{% if error %}
+<div class="row">
+    <div class="col-12">
+        <div class="alert alert-danger">
+            <i class="bi bi-exclamation-triangle"></i> {{ error }}
+        </div>
+    </div>
+</div>
+{% elif metrics %}
+<div class="row mb-4">
+    <div class="col-12">
+        {% if best_model %}
+        <div class="alert alert-success">
+            <h5><i class="bi bi-trophy"></i> Best Model Selected: <strong>{{ best_model }}</strong></h5>
+            <p class="mb-0">Selected based on lowest RMSE and highest R² score.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card premium-card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Random Forest Metrics</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-bordered">
+                    <tr>
+                        <th>MAE</th>
+                        <td><strong>{{ "%.4f"|format(metrics.rf.mae) }}</strong></td>
+                    </tr>
+                    <tr>
+                        <th>RMSE</th>
+                        <td><strong>{{ "%.4f"|format(metrics.rf.rmse) }}</strong></td>
+                    </tr>
+                    <tr>
+                        <th>R² Score</th>
+                        <td><strong>{{ "%.4f"|format(metrics.rf.r2) }}</strong></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card premium-card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">LSTM Metrics</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-bordered">
+                    <tr>
+                        <th>MAE</th>
+                        <td><strong>{{ "%.4f"|format(metrics.lstm.mae) }}</strong></td>
+                    </tr>
+                    <tr>
+                        <th>RMSE</th>
+                        <td><strong>{{ "%.4f"|format(metrics.lstm.rmse) }}</strong></td>
+                    </tr>
+                    <tr>
+                        <th>R² Score</th>
+                        <td><strong>{{ "%.4f"|format(metrics.lstm.r2) }}</strong></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card premium-card">
+            <div class="card-header">
+                <h5 class="mb-0">RMSE Comparison</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="rmseChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card premium-card">
+            <div class="card-header">
+                <h5 class="mb-0">R² Score Comparison</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="r2Chart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="row">
+    <div class="col-12">
+        <div class="card premium-card">
+            <div class="card-body text-center">
+                <h5>No Model Metrics Available</h5>
+                <p class="text-muted">Please train the models first before evaluating.</p>
+                <a href="{{ url_for('train') }}" class="btn btn-primary">Go to Train Models</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if metrics %}
+<script>
+// RMSE Comparison Chart
+const rmseCtx = document.getElementById('rmseChart');
+if (rmseCtx) {
+    new Chart(rmseCtx, {
+        type: 'bar',
+        data: {
+            labels: ['Random Forest', 'LSTM'],
+            datasets: [{
+                label: 'RMSE',
+                data: [{{ metrics.rf.rmse }}, {{ metrics.lstm.rmse }}],
+                backgroundColor: ['#0d6efd', '#198754'],
+                borderColor: ['#0a58ca', '#146c43'],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                title: {
+                    display: true,
+                    text: 'Root Mean Squared Error (Lower is Better)'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+// R² Comparison Chart
+const r2Ctx = document.getElementById('r2Chart');
+if (r2Ctx) {
+    new Chart(r2Ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Random Forest', 'LSTM'],
+            datasets: [{
+                label: 'R² Score',
+                data: [{{ metrics.rf.r2 }}, {{ metrics.lstm.r2 }}],
+                backgroundColor: ['#0d6efd', '#198754'],
+                borderColor: ['#0a58ca', '#146c43'],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                title: {
+                    display: true,
+                    text: 'R² Score (Higher is Better)'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 1.0
+                }
+            }
+        }
+    });
+}
+</script>
+{% endif %}
+{% endblock %}
